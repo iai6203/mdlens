@@ -2,6 +2,21 @@
 local M = {}
 
 local plugin_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
+local app_dir = vim.fs.joinpath(plugin_root, "app")
+local server_file = vim.fs.joinpath(app_dir, "dist/server.js")
+
+function M.is_built()
+  return vim.uv.fs_stat(server_file) ~= nil
+end
+
+function M.not_built()
+  return ('preview app is not built. Run "npm run setup" in %s'):format(app_dir)
+end
+
+---@param node string
+function M.node_missing(node)
+  return ('Node.js was not found: "%s". Install it or set the "node" option'):format(node)
+end
 
 ---@class mdlens.Server
 ---@field send fun(message: table)
@@ -12,7 +27,14 @@ local plugin_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:
 ---@return mdlens.Server? server
 ---@return string? err
 function M.start(options, on)
-  local command = { options.node, vim.fs.joinpath(plugin_root, "app/server/main.ts") }
+  if vim.fn.executable(options.node) == 0 then
+    return nil, M.node_missing(options.node)
+  end
+  if not M.is_built() then
+    return nil, M.not_built()
+  end
+
+  local command = { options.node, server_file }
   if options.port then
     vim.list_extend(command, { "--port", tostring(options.port) })
   end

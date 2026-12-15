@@ -1,11 +1,11 @@
 // 실제 Neovim과 실제 서버를 연결해, 브라우저가 받는 메시지로 플러그인의 동작을 확인한다.
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openBrowser, type Browser } from "../server/testHelpers.ts";
-import { Nvim } from "./nvim.ts";
+import { Nvim, repoRoot } from "./nvim.ts";
 
 let dir: string;
 let nvim: Nvim;
@@ -103,6 +103,18 @@ describe("미리보기 열기(:MdlensOpen)", () => {
     const browser = await openPreview();
 
     expect(await browser.inbox.next()).toMatchObject({ type: "content" });
+  });
+
+  it("설치할 때 빌드를 빠뜨렸으면 해야 할 명령을 알린다", async () => {
+    // Given: 빌드 결과(app/dist) 없이 플러그인 소스만 받은 상태다.
+    const unbuilt = join(dir, "unbuilt");
+    await cp(join(repoRoot, "lua"), join(unbuilt, "lua"), { recursive: true });
+    await cp(join(repoRoot, "plugin"), join(unbuilt, "plugin"), { recursive: true });
+    nvim = await Nvim.start(dir, ["a.md"], unbuilt);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    expect(await nvim.notices()).toEqual([expect.stringContaining("npm run setup")]);
   });
 
   it("지정한 포트(port)가 이미 쓰이고 있으면 이유를 알린다", async () => {
@@ -274,5 +286,34 @@ describe("미리보기 닫기", () => {
 
     expect(await browser.closeCode).toBe(1001);
     await vi.waitFor(() => expect(fetch(url)).rejects.toThrow());
+  });
+});
+
+describe("상태 점검(:checkhealth mdlens)", () => {
+  /** 점검 결과 화면의 글자를 돌려준다. */
+  async function checkHealth(nvim: Nvim): Promise<string> {
+    await nvim.type(":checkhealth mdlens<CR>");
+    return vi.waitFor(async () => {
+      const text = await nvim.lua<string>(`return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\\n")`);
+      if (!/OK|ERROR/.test(text)) throw new Error("health report is not ready");
+      return text;
+    }, 4000);
+  }
+
+  it("제대로 설치됐으면 Node 버전과 빌드 상태를 문제없음으로 보여 준다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    const report = await checkHealth(nvim);
+
+    expect(report).toContain(`Node.js ${process.version}`);
+    expect(report).toContain("preview app is built");
+    expect(report).not.toContain("ERROR");
+  });
+
+  it("Node를 찾을 수 없으면 오류로 보여 준다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ node = "no-such-node" })`);
+
+    expect(await checkHealth(nvim)).toMatch(/ERROR.*no-such-node/);
   });
 });

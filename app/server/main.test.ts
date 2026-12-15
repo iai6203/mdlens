@@ -19,10 +19,12 @@ afterEach(async () => {
   await rm(staticDir, { recursive: true, force: true });
 });
 
+// 사용자에게 설치되는 것과 같은, 하나로 묶은 파일을 실행한다.
+const main = join(import.meta.dirname, "../dist/server.js");
+
 describe("서버 프로세스(main.ts)", () => {
   // Neovim이 비정상 종료해도 stdin은 닫힌다. 이때 서버 프로세스가 남지 않아야 한다.
   it("표준 입력(stdin)이 닫히면 브라우저가 연결되어 있어도 정상 종료한다", async () => {
-    const main = join(import.meta.dirname, "main.ts");
     const server = spawn(process.execPath, [main, "--static-dir", staticDir], {
       stdio: ["pipe", "pipe", "inherit"],
     });
@@ -40,7 +42,6 @@ describe("서버 프로세스(main.ts)", () => {
   // Neovim이 준비 메시지를 끝없이 기다리지 않도록, stdin이 열려 있어도 스스로 끝나야 한다.
   it("시작에 실패하면 표준 출력(stdout)에 오류 메시지를 쓰고 종료 코드 1로 끝난다", async () => {
     await rm(join(staticDir, "index.html"));
-    const main = join(import.meta.dirname, "main.ts");
     const server = spawn(process.execPath, [main, "--static-dir", staticDir], {
       stdio: ["pipe", "pipe", "ignore"],
     });

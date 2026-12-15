@@ -1,11 +1,16 @@
 {
   "name": "mdlens-app",
   "private": true,
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
-    "build": "vite build",
+    "setup": "npm ci --include=dev --no-audit --no-fund && npm run build && node -e \"fs.rmSync('node_modules', { recursive: true, force: true })\"",
+    "build": "vite build --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
     "check": "tsc -p .",
-    "test": "vite build --logLevel error && vitest run"
+    "test": "npm run build && vitest run"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "5.3.1",

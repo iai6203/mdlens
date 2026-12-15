@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { vi } from "vitest";
 
 const run = promisify(execFile);
-const pluginRoot = join(import.meta.dirname, "../..");
+export const repoRoot = join(import.meta.dirname, "../..");
 
 export class Nvim {
   #process: ChildProcess;
@@ -18,7 +18,7 @@ export class Nvim {
     this.#socket = socket;
   }
 
-  static async start(dir: string, args: string[] = []): Promise<Nvim> {
+  static async start(dir: string, args: string[] = [], pluginRoot = repoRoot): Promise<Nvim> {
     const socket = join(dir, "nvim.sock");
     const process = spawn(
       "nvim",

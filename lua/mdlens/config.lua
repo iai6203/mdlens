@@ -10,7 +10,7 @@ local defaults = {
   color_theme = "plannotator",
   ---@type string[]? 브라우저를 여는 명령 (예: { "open", "-a", "Firefox" }). 지정하지 않으면 시스템 기본 브라우저를 쓴다.
   browser = nil,
-  ---@type string Node 실행 파일 (22.18 이상)
+  ---@type string Node 실행 파일
   node = "node",
   ---@type string[] 미리보기가 따라갈 파일 형식
   filetypes = { "markdown" },
