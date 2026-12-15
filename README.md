@@ -1,5 +1,9 @@
 # mdlens
 
+[![test](https://github.com/iai6203/mdlens/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iai6203/mdlens/actions/workflows/test.yml)
+[![Neovim 0.11+](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
+[![License](https://img.shields.io/github/license/iai6203/mdlens)](LICENSE)
+
 Live Markdown preview for Neovim, rendered in your browser with the document UI from [Plannotator](https://github.com/backnotprop/plannotator).
 
 ![A Markdown document with a callout, a Mermaid diagram and highlighted code, shown in the mdlens preview](assets/screenshot.png)
