@@ -86,7 +86,7 @@ The server listens on `127.0.0.1` only and rejects WebSocket connections from an
 ```sh
 cd app
 npm ci
-npm run check # type check
+npm run check # type check and comment rules
 npm test      # build, then test the server, the web app and the plugin in a real Neovim
 ```
 

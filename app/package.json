@@ -9,7 +9,7 @@
   "scripts": {
     "setup": "npm ci --include=dev --no-audit --no-fund && npm run build && node -e \"fs.rmSync('node_modules', { recursive: true, force: true })\"",
     "build": "vite build --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
-    "check": "tsc -p .",
+    "check": "tsc -p . && node scripts/checkComments.mjs",
     "test": "npm run build && vitest run"
   },
   "dependencies": {
