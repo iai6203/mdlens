@@ -1,0 +1,278 @@
+// 실제 Neovim과 실제 서버를 연결해, 브라우저가 받는 메시지로 플러그인의 동작을 확인한다.
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { openBrowser, type Browser } from "../server/testHelpers.ts";
+import { Nvim } from "./nvim.ts";
+
+let dir: string;
+let nvim: Nvim;
+
+beforeEach(async () => {
+  dir = await realpath(await mkdtemp(join(tmpdir(), "mdlens-nvim-")));
+  await writeFile(join(dir, "a.md"), "# A\n\n첫 문단\n\n둘째 문단\n");
+  await writeFile(join(dir, "b.md"), "# B\n");
+  await writeFile(join(dir, "note.txt"), "메모\n");
+});
+
+afterEach(async () => {
+  await nvim?.kill();
+  await rm(dir, { recursive: true, force: true });
+});
+
+/** 다른 프로그램이 차지한 포트다. 돌려준 release를 부르면 비워진다. */
+async function occupyPort() {
+  const other = createServer().listen(0, "127.0.0.1");
+  await new Promise((resolve) => other.once("listening", resolve));
+  return {
+    port: (other.address() as AddressInfo).port,
+    release: () => new Promise((resolve) => other.close(resolve)),
+  };
+}
+
+/** 조건에 맞는 메시지가 올 때까지 읽는다. 중간 갱신의 횟수는 계약이 아니므로 건너뛴다. */
+async function receive(browser: Browser, expected: Record<string, unknown>) {
+  for (;;) {
+    const message = await browser.inbox.next();
+    if (JSON.stringify(message) === JSON.stringify({ ...(message as object), ...expected })) return message;
+  }
+}
+
+async function openPreview(): Promise<Browser> {
+  await nvim.type(":MdlensOpen<CR>");
+  return openBrowser(await nvim.openedUrl());
+}
+
+describe("미리보기 열기(:MdlensOpen)", () => {
+  it("브라우저를 열고 현재 버퍼의 내용, 문서 폴더, 커서 줄을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["+3", "a.md"]);
+
+    const browser = await openPreview();
+
+    expect(await browser.inbox.next()).toEqual({ type: "content", text: "# A\n\n첫 문단\n\n둘째 문단", dir });
+    expect(await browser.inbox.next()).toEqual({ type: "cursor", line: 3 });
+  });
+
+  it("이미 열려 있으면 서버를 새로 띄우지 않고 같은 주소를 다시 연다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await openPreview();
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    expect(await nvim.openedUrl(2)).toBe(await nvim.openedUrl(1));
+  });
+
+  it("설정한(setup) 테마를 주소에 담는다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ theme = "dark", color_theme = "tokyo-night" })`);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    const { searchParams } = new URL(await nvim.openedUrl());
+    expect(Object.fromEntries(searchParams)).toEqual({ theme: "dark", color_theme: "tokyo-night" });
+  });
+
+  it("설정한(setup) 명령(browser)으로 브라우저를 연다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ browser = { "open", "-a", "Firefox" } })`);
+
+    await nvim.type(":MdlensOpen<CR>");
+    await nvim.openedUrl();
+
+    expect(await nvim.lua("return _G.open_options[1]")).toEqual({ cmd: ["open", "-a", "Firefox"] });
+  });
+
+  it("마크다운이 아닌 버퍼에서는 열지 않고 알린다", async () => {
+    nvim = await Nvim.start(dir, ["note.txt"]);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    expect(await nvim.notices()).toEqual([expect.stringContaining("markdown")]);
+    expect(await nvim.lua("return #_G.opened")).toBe(0);
+  });
+
+  it("서버를 시작하지 못하면 이유를 알리고, 다시 열 수 있는 상태로 돌아온다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ node = "no-such-node" })`);
+    await nvim.type(":MdlensOpen<CR>");
+    expect(await nvim.notices()).toEqual([expect.stringContaining("no-such-node")]);
+
+    await nvim.lua(`require("mdlens").setup({})`);
+    const browser = await openPreview();
+
+    expect(await browser.inbox.next()).toMatchObject({ type: "content" });
+  });
+
+  it("지정한 포트(port)가 이미 쓰이고 있으면 이유를 알린다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const { port, release } = await occupyPort();
+    await nvim.lua(`require("mdlens").setup({ port = ${port} })`);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    const notices = await nvim.notices();
+    await release();
+    expect(notices).toEqual([expect.stringContaining("EADDRINUSE")]);
+  });
+});
+
+describe("편집 따라가기", () => {
+  it("저장하지 않은 입력도 입력 중에 바로 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["b.md"]);
+    const browser = await openPreview();
+
+    await nvim.type("A!"); // 입력 모드를 벗어나지 않는다.
+
+    await receive(browser, { type: "content", text: "# B!" });
+  });
+
+  it("커서를 움직이면 커서 줄을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await receive(browser, { type: "cursor", line: 1 });
+
+    await nvim.type("4j");
+
+    await receive(browser, { type: "cursor", line: 5 });
+  });
+
+  it("다른 마크다운 버퍼로 옮기면 그 버퍼의 내용을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+
+    await nvim.type(":edit b.md<CR>");
+
+    await receive(browser, { type: "content", text: "# B" });
+  });
+
+  it("마크다운이 아닌 버퍼로 옮기면 보던 문서를 유지한다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await receive(browser, { type: "cursor", line: 1 });
+
+    // 메모를 거쳐 b.md로 간다. 메모의 내용이 새어 나갔다면 b.md보다 먼저 도착한다.
+    await nvim.type(":edit note.txt<CR>");
+    await new Promise((resolve) => setTimeout(resolve, 200)); // 묶어 보내는 간격보다 길게 머문다.
+    await nvim.type(":edit b.md<CR>");
+
+    expect(await browser.inbox.next()).toMatchObject({ type: "content", text: "# B" });
+  });
+});
+
+describe("편집 따라가기 — 파일이 아닌 창과 이름 변경", () => {
+  // LSP 설명 창은 filetype이 markdown인 임시 버퍼를 쓴다.
+  it("마크다운으로 표시되는 임시 창에 들어가도 보던 문서를 유지한다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await browser.inbox.next(); // 내용
+    await browser.inbox.next(); // 커서
+
+    await nvim.lua(`
+      local buffer = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { "hover" })
+      vim.bo[buffer].filetype = "markdown"
+      vim.api.nvim_open_win(buffer, true, { relative = "editor", row = 1, col = 1, width = 20, height = 3 })
+    `);
+    await new Promise((resolve) => setTimeout(resolve, 200)); // 묶어 보내는 간격보다 길게 머문다.
+    await nvim.type(":quit<CR>:edit b.md<CR>");
+
+    expect(await browser.inbox.next()).toMatchObject({ type: "content", text: "# B" });
+  });
+
+  it("다른 폴더의 이름으로 바꾸면(:file) 새 문서 폴더(dir)를 보낸다", async () => {
+    await mkdir(join(dir, "sub"));
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+
+    await nvim.type(":file sub/c.md<CR>");
+
+    await receive(browser, { type: "content", dir: join(dir, "sub") });
+  });
+});
+
+describe("서버가 시작하거나 끝나는 도중의 조작", () => {
+  it("시작하는 중에 닫으면 브라우저를 열지 않고 서버도 남기지 않는다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`local mdlens = require("mdlens"); mdlens.open(); mdlens.close()`);
+
+    await vi.waitFor(async () => expect(await nvim.serverPids()).toEqual([]), 3000);
+    expect(await nvim.lua("return #_G.opened")).toBe(0);
+  });
+
+  it("포트(port)를 고정하고 시작하는 중에 닫았다 바로 다시 열어도 열린다", async () => {
+    const { port, release } = await occupyPort();
+    await release();
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ port = ${port} })`);
+
+    await nvim.lua(`local mdlens = require("mdlens"); mdlens.open(); mdlens.close(); mdlens.open()`);
+
+    const browser = await openBrowser(await nvim.openedUrl());
+    expect(await browser.inbox.next()).toMatchObject({ type: "content" });
+    expect(await nvim.lua("return _G.notices")).toEqual([]);
+  });
+
+  it("다시 열기를 기다리는 중에 닫으면 열지 않는다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`
+      local mdlens = require("mdlens")
+      mdlens.open(); mdlens.close(); mdlens.toggle(); mdlens.toggle()
+    `);
+
+    await vi.waitFor(async () => expect(await nvim.serverPids()).toEqual([]), 3000);
+    expect(await nvim.lua("return #_G.opened")).toBe(0);
+  });
+
+  it("서버가 강제로 종료되면 알리고, 다시 열 수 있다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await openPreview();
+    const [pid] = await nvim.serverPids();
+
+    process.kill(pid, "SIGKILL");
+
+    expect(await nvim.notices()).toEqual([expect.stringContaining("signal 9")]);
+    await nvim.type(":MdlensOpen<CR>");
+    const browser = await openBrowser(await nvim.openedUrl(2));
+    expect(await browser.inbox.next()).toMatchObject({ type: "content" });
+  });
+});
+
+describe("미리보기 닫기", () => {
+  it(":MdlensClose는 미리보기를 끝낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+
+    await nvim.type(":MdlensClose<CR>");
+
+    expect(await browser.closeCode).toBe(1001);
+  });
+
+  it(":MdlensToggle은 닫혀 있으면 열고, 열려 있으면 닫고, 다시 열 수 있다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.type(":MdlensToggle<CR>");
+    const first = await openBrowser(await nvim.openedUrl(1));
+    await nvim.type(":MdlensToggle<CR>");
+    expect(await first.closeCode).toBe(1001);
+
+    await nvim.type(":MdlensToggle<CR>");
+    const second = await openBrowser(await nvim.openedUrl(2));
+    expect(await second.inbox.next()).toMatchObject({ type: "content" });
+  });
+
+  // markdown-preview.nvim에서 흔한 문제인, 남은 서버 프로세스를 막는다.
+  it("Neovim이 비정상 종료해도 서버가 함께 끝난다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    const url = await nvim.openedUrl();
+
+    await nvim.kill();
+
+    expect(await browser.closeCode).toBe(1001);
+    await vi.waitFor(() => expect(fetch(url)).rejects.toThrow());
+  });
+});

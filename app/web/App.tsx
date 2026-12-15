@@ -1,0 +1,59 @@
+import { MarkdownContentsRail } from "@plannotator/ui/components/MarkdownContentsRail";
+import { OverlayScrollArea } from "@plannotator/ui/components/OverlayScrollArea";
+import { ThemeProvider } from "@plannotator/ui/components/ThemeProvider";
+import { isThemeMode } from "@plannotator/ui/components/themeModes";
+import { Viewer } from "@plannotator/ui/components/Viewer";
+import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport";
+import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
+import { useMemo, useState } from "react";
+import { useFollowCursor } from "./useFollowCursor.ts";
+import { usePreview } from "./usePreview.ts";
+
+const noop = () => {};
+
+const query = new URLSearchParams(location.search);
+const requestedMode = query.get("theme");
+const mode = isThemeMode(requestedMode) ? requestedMode : "system";
+const colorTheme = query.get("color_theme") ?? "plannotator";
+
+export function App() {
+  return (
+    <ThemeProvider defaultTheme={mode} defaultColorTheme={colorTheme}>
+      <Preview />
+    </ThemeProvider>
+  );
+}
+
+function Preview() {
+  const { text, dir, line, ended } = usePreview();
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
+  const blocks = useMemo(() => parseMarkdownToBlocks(text), [text]);
+  const frontmatter = useMemo(() => extractFrontmatter(text).frontmatter, [text]);
+  useFollowCursor(viewport, blocks, line);
+
+  return (
+    <ScrollViewportProvider viewport={viewport}>
+      <OverlayScrollArea element="main" className="mdlens-viewport" onViewportReady={setViewport}>
+        <div className="mdlens-page">
+          <Viewer
+            blocks={blocks}
+            markdown={text}
+            frontmatter={frontmatter}
+            annotations={[]}
+            onAddAnnotation={noop}
+            onSelectAnnotation={noop}
+            selectedAnnotationId={null}
+            mode="selection"
+            taterMode={false}
+            imageBaseDir={dir}
+            stickyActions={false}
+            copyLabel="Copy markdown"
+            readOnly
+          />
+        </div>
+      </OverlayScrollArea>
+      <MarkdownContentsRail blocks={blocks} scrollViewport={viewport} contentSelector="[data-doc-text-root]" minHeadings={2} />
+      {ended && <div className="mdlens-ended">Preview ended</div>}
+    </ScrollViewportProvider>
+  );
+}
