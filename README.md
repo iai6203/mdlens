@@ -31,6 +31,7 @@ The build step downloads the dependencies, builds the preview app and removes `n
 ```lua
 {
   "iai6203/mdlens",
+  version = "*",
   build = "cd app && npm run setup",
   cmd = { "MdlensOpen", "MdlensClose", "MdlensToggle" },
   keys = {
