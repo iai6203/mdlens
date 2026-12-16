@@ -20,6 +20,10 @@
   font-size: 12px;
 }
 
+.pn-contents-rail[data-revealed] .pn-contents-rail-marker {
+  height: 22px;
+}
+
 .mdlens-ended {
   position: fixed;
   bottom: 1rem;
