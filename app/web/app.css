@@ -24,6 +24,55 @@
   height: 22px;
 }
 
+@supports (animation-timeline: scroll()) {
+  .pn-contents-rail[data-revealed] .pn-contents-rail-list {
+    --mdlens-fade-height: 32px;
+  }
+
+  .pn-contents-rail[data-revealed] .pn-contents-rail-list::before,
+  .pn-contents-rail[data-revealed] .pn-contents-rail-list::after {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    display: block;
+    width: var(--pn-contents-panel-width);
+    height: var(--mdlens-fade-height);
+    opacity: 0;
+    pointer-events: none;
+    animation: mdlens-fade-in linear both;
+    animation-timeline: scroll();
+  }
+
+  .pn-contents-rail[data-revealed] .pn-contents-rail-list::before {
+    top: 0;
+    margin-bottom: calc(-1 * var(--mdlens-fade-height));
+    background: linear-gradient(var(--popover), transparent);
+    animation-range: 0 var(--mdlens-fade-height);
+  }
+
+  .pn-contents-rail[data-revealed] .pn-contents-rail-list::after {
+    bottom: 0;
+    margin-top: calc(-1 * var(--mdlens-fade-height));
+    background: linear-gradient(transparent, var(--popover));
+    animation-direction: reverse;
+    animation-range: calc(100% - var(--mdlens-fade-height)) 100%;
+  }
+
+  /* 본문을 따라 스크롤되면 현재 항목이 목록 끝에 걸리므로, 흐림 효과보다 위에 둔다. */
+  .pn-contents-rail[data-revealed] .pn-contents-rail-marker:is([data-current], [data-highlighted], :focus-visible) {
+    z-index: 2;
+  }
+}
+
+@keyframes mdlens-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .mdlens-ended {
   position: fixed;
   bottom: 1rem;
