@@ -23,6 +23,10 @@ local function open_browser(url)
     vim.uri_encode(options.theme),
     vim.uri_encode(options.color_theme)
   )
+  if options.font then
+    -- 기본 규칙(rfc3986)은 +와 &를 그대로 두어 브라우저가 글꼴 이름을 잘못 읽는다.
+    page = page .. "&font=" .. vim.uri_encode(options.font, "rfc2396")
+  end
   local _, err = vim.ui.open(page, options.browser and { cmd = options.browser } or nil)
   if err then
     notify(err)

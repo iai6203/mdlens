@@ -74,6 +74,16 @@ describe("미리보기 열기(:MdlensOpen)", () => {
     expect(Object.fromEntries(searchParams)).toEqual({ theme: "dark", color_theme: "tokyo-night" });
   });
 
+  it("설정한(setup) 글꼴(font)을 주소에 담는다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ font = '"M+1 Nerd Font", A&B' })`);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    const { searchParams } = new URL(await nvim.openedUrl());
+    expect(searchParams.get("font")).toBe('"M+1 Nerd Font", A&B');
+  });
+
   it("설정한(setup) 명령(browser)으로 브라우저를 연다", async () => {
     nvim = await Nvim.start(dir, ["a.md"]);
     await nvim.lua(`require("mdlens").setup({ browser = { "open", "-a", "Firefox" } })`);

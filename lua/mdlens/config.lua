@@ -8,6 +8,8 @@ local defaults = {
   theme = "system",
   ---@type string Plannotator 색 테마 이름 (예: "plannotator", "tokyo-night", "github")
   color_theme = "plannotator",
+  ---@type string? 본문과 코드에 함께 쓸 글꼴. CSS font-family 값이다. "JetBrainsMono Nerd Font"는 앱에 들어 있어 설치하지 않아도 된다. 지정하지 않으면 색 테마의 글꼴을 쓴다.
+  font = nil,
   ---@type string[]? 브라우저를 여는 명령 (예: { "open", "-a", "Firefox" }). 지정하지 않으면 시스템 기본 브라우저를 쓴다.
   browser = nil,
   ---@type string Node 실행 파일

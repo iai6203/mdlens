@@ -24,7 +24,7 @@ Tested on macOS and Linux.
 
 ## Installation
 
-The build step downloads the dependencies, builds the preview app and removes `node_modules`, leaving about 24 MB.
+The build step downloads the dependencies, builds the preview app and removes `node_modules`, leaving about 25 MB.
 
 ### lazy.nvim
 
@@ -71,6 +71,7 @@ require("mdlens").setup({
   port = nil, -- fixed port; a free port is picked when unset
   theme = "system", -- "system", "light" or "dark"
   color_theme = "plannotator", -- a Plannotator theme, such as "tokyo-night", "github" or "catppuccin"
+  font = nil, -- CSS font-family for text and code, such as "JetBrainsMono Nerd Font" (bundled) or any installed font; the theme's fonts are used when unset
   browser = nil, -- command that opens the page, such as { "open", "-a", "Firefox" }
   node = "node", -- Node.js executable
   filetypes = { "markdown" }, -- filetypes to preview
@@ -95,3 +96,5 @@ npm test      # build, then test the server, the web app and the plugin in a rea
 [MIT](LICENSE)
 
 The preview uses `@plannotator/ui` and `@plannotator/core`, which are licensed under Apache-2.0. mdlens is not affiliated with Plannotator.
+
+The bundled fonts [Inter](https://github.com/rsms/inter), [Geist Mono](https://github.com/vercel/geist-font) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) are licensed under OFL-1.1. The bundled icons from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) are covered by their original licenses.

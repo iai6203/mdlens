@@ -3,6 +3,7 @@ import "@fontsource-variable/geist-mono";
 import "katex/dist/katex.min.css";
 import "@plannotator/ui/styles.css";
 import "@plannotator/ui/contents-rail.css";
+import "./fonts.css";
 import "./app.css";
 import { configurePlannotatorUI } from "@plannotator/ui/configure";
 import { createRoot } from "react-dom/client";

@@ -6,6 +6,7 @@ import { Viewer } from "@plannotator/ui/components/Viewer";
 import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport";
 import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
 import { useMemo, useState } from "react";
+import { fontStack } from "./fontStack.ts";
 import { useFollowCursor } from "./useFollowCursor.ts";
 import { usePreview } from "./usePreview.ts";
 
@@ -15,6 +16,13 @@ const query = new URLSearchParams(location.search);
 const requestedMode = query.get("theme");
 const mode = isThemeMode(requestedMode) ? requestedMode : "system";
 const colorTheme = query.get("color_theme") ?? "plannotator";
+const font = query.get("font");
+
+if (font) {
+  const { style } = document.documentElement;
+  style.setProperty("--font-sans", fontStack(font, "sans-serif"));
+  style.setProperty("--font-mono", fontStack(font, "monospace"));
+}
 
 export function App() {
   return (
