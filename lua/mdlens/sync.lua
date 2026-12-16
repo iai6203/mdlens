@@ -14,10 +14,14 @@ local EVENTS = {
   "CursorMovedI",
 }
 
--- LSP 설명 창처럼 파일이 아닌 버퍼(buftype)는 filetype이 markdown이어도 문서가 아니다.
+-- LSP 설명 창도 filetype이 markdown인 nofile 버퍼라서, 사용자가 편집하는 문서와는 buflisted로만 구분된다.
+local function is_document()
+  return vim.bo.buftype == "" or (vim.bo.buftype == "nofile" and vim.bo.buflisted)
+end
+
 ---@param filetypes string[]
 function M.is_supported(filetypes)
-  return vim.bo.buftype == "" and vim.list_contains(filetypes, vim.bo.filetype)
+  return is_document() and vim.list_contains(filetypes, vim.bo.filetype)
 end
 
 ---@param filetypes string[]

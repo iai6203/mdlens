@@ -103,6 +103,18 @@ describe("미리보기 열기(:MdlensOpen)", () => {
     expect(await nvim.lua("return #_G.opened")).toBe(0);
   });
 
+  // nitpick의 메시지 버퍼처럼 저장할 파일 없이 탭에서 편집하는 마크다운이다.
+  it("파일이 아닌 버퍼(nofile)라도 버퍼 목록에 있으면(buflisted) 브라우저를 열고 내용을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.type(":tabnew | setlocal buflisted buftype=nofile filetype=markdown<CR>");
+    await nvim.type("i# 메시지<Esc>");
+
+    const browser = await openPreview();
+
+    // 버퍼에 파일 이름이 없으므로 문서 폴더(dir)는 Neovim의 작업 폴더다.
+    expect(await browser.inbox.next()).toEqual({ type: "content", text: "# 메시지", dir });
+  });
+
   it("서버를 시작하지 못하면 이유를 알리고, 다시 열 수 있는 상태로 돌아온다", async () => {
     nvim = await Nvim.start(dir, ["a.md"]);
     await nvim.lua(`require("mdlens").setup({ node = "no-such-node" })`);
@@ -201,6 +213,17 @@ describe("편집 따라가기 — 파일이 아닌 창과 이름 변경", () => 
     await nvim.type(":quit<CR>:edit b.md<CR>");
 
     expect(await browser.inbox.next()).toMatchObject({ type: "content", text: "# B" });
+  });
+
+  // 미리보기를 켜 둔 채 nitpick의 메시지 버퍼를 새 탭으로 연 상황이다.
+  it("파일이 아닌 버퍼(nofile)라도 버퍼 목록에 있으면(buflisted) 옮겨 갔을 때 그 버퍼의 내용을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+
+    await nvim.type(":tabnew | setlocal buflisted buftype=nofile filetype=markdown<CR>");
+    await nvim.type("i# 메시지<Esc>");
+
+    await receive(browser, { type: "content", text: "# 메시지" });
   });
 
   it("다른 폴더의 이름으로 바꾸면(:file) 새 문서 폴더(dir)를 보낸다", async () => {
