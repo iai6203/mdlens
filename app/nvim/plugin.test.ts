@@ -64,14 +64,14 @@ describe("미리보기 열기(:MdlensOpen)", () => {
     expect(await nvim.openedUrl(2)).toBe(await nvim.openedUrl(1));
   });
 
-  it("설정한(setup) 테마를 주소에 담는다", async () => {
+  it("설정한(setup) 테마와 본문 폭(width)을 주소에 담는다", async () => {
     nvim = await Nvim.start(dir, ["a.md"]);
-    await nvim.lua(`require("mdlens").setup({ theme = "dark", color_theme = "tokyo-night" })`);
+    await nvim.lua(`require("mdlens").setup({ theme = "dark", color_theme = "tokyo-night", width = "wide" })`);
 
     await nvim.type(":MdlensOpen<CR>");
 
     const { searchParams } = new URL(await nvim.openedUrl());
-    expect(Object.fromEntries(searchParams)).toEqual({ theme: "dark", color_theme: "tokyo-night" });
+    expect(Object.fromEntries(searchParams)).toEqual({ theme: "dark", color_theme: "tokyo-night", width: "wide" });
   });
 
   it("설정한(setup) 글꼴(font)을 주소에 담는다", async () => {

@@ -7,8 +7,10 @@ import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport"
 import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
 import { useMemo, useState } from "react";
 import { fontStack } from "./fontStack.ts";
+import { findPageWidth, type PageWidth } from "./pageWidth.ts";
 import { useFollowCursor } from "./useFollowCursor.ts";
 import { usePreview } from "./usePreview.ts";
+import { WidthControl } from "./WidthControl.tsx";
 
 const noop = () => {};
 
@@ -24,6 +26,13 @@ if (font) {
   style.setProperty("--font-mono", fontStack(font, "monospace"));
 }
 
+/** 새로고침해도 고른 폭이 유지되도록 주소에 남긴다. */
+function rememberWidth(width: PageWidth) {
+  const url = new URL(location.href);
+  url.searchParams.set("width", width.id);
+  history.replaceState(null, "", url);
+}
+
 export function App() {
   return (
     <ThemeProvider defaultTheme={mode} defaultColorTheme={colorTheme}>
@@ -35,9 +44,15 @@ export function App() {
 function Preview() {
   const { text, dir, line, ended } = usePreview();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
+  const [width, setWidth] = useState(() => findPageWidth(query.get("width")));
   const blocks = useMemo(() => parseMarkdownToBlocks(text), [text]);
   const frontmatter = useMemo(() => extractFrontmatter(text).frontmatter, [text]);
   useFollowCursor(viewport, blocks, line);
+
+  const changeWidth = (next: PageWidth) => {
+    setWidth(next);
+    rememberWidth(next);
+  };
 
   return (
     <ScrollViewportProvider viewport={viewport}>
@@ -54,6 +69,7 @@ function Preview() {
             mode="selection"
             taterMode={false}
             imageBaseDir={dir}
+            maxWidth={width.maxWidth}
             stickyActions={false}
             copyLabel="Copy markdown"
             readOnly
@@ -61,6 +77,7 @@ function Preview() {
         </div>
       </OverlayScrollArea>
       <MarkdownContentsRail blocks={blocks} scrollViewport={viewport} contentSelector="[data-doc-text-root]" minHeadings={2} />
+      <WidthControl value={width} onChange={changeWidth} />
       {ended && <div className="mdlens-ended">Preview ended</div>}
     </ScrollViewportProvider>
   );

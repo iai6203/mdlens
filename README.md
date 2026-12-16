@@ -13,6 +13,7 @@ Live Markdown preview for Neovim, rendered in your browser with the document UI 
 - Follows you when you switch to another Markdown buffer
 - Renders KaTeX math, Mermaid and Graphviz diagrams, highlighted code, GitHub alerts, local images and a table of contents
 - Light and dark modes with Plannotator's color themes
+- Adjustable page width for wide tables and code
 - Leaves no server behind when Neovim exits, even after a crash
 
 ## Requirements
@@ -73,11 +74,14 @@ require("mdlens").setup({
   theme = "system", -- "system", "light" or "dark"
   color_theme = "plannotator", -- a Plannotator theme, such as "tokyo-night", "github" or "catppuccin"
   font = nil, -- CSS font-family for text and code, such as "JetBrainsMono Nerd Font" (bundled) or any installed font; the theme's fonts are used when unset
+  width = "compact", -- initial page width: "compact" (832px), "medium" (1040px) or "wide" (fills the window)
   browser = nil, -- command that opens the page, such as { "open", "-a", "Firefox" }
   node = "node", -- Node.js executable
   filetypes = { "markdown" }, -- filetypes to preview
 })
 ```
+
+The button in the bottom-right corner of the preview changes the page width. The choice survives a page reload; opening the preview again starts from `width`. The button is hidden when the window is too narrow for the width to matter.
 
 ## Security
 
