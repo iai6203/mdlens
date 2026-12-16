@@ -2,6 +2,8 @@
   height: 100vh;
   background: var(--card);
   color: var(--foreground);
+  /* Viewer의 z-index(50)가 목차 패널(20)보다 높아 본문 안에 가둔다. */
+  isolation: isolate;
 }
 
 .mdlens-page {
