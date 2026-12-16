@@ -40,6 +40,11 @@
 }
 
 @media print {
+  /* Plannotator의 인쇄 스타일이 코드 글꼴을 Courier New로 고정하므로, 화면과 같은 글꼴로 되돌린다. */
+  code,
+  code[class] {
+    font-family: var(--font-mono) !important;
+  }
   .mdlens-viewport {
     height: auto;
   }
