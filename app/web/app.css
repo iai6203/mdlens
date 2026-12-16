@@ -6,6 +6,11 @@
   isolation: isolate;
 }
 
+/* 표 다이얼로그는 본문 안에 그려지므로, 열려 있는 동안에는 목차 패널을 덮을 수 있게 풀어 준다. */
+.mdlens-viewport:has([data-popout]) {
+  isolation: auto;
+}
+
 .mdlens-page {
   display: flex;
   flex-direction: column;
