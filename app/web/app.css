@@ -14,6 +14,11 @@
   padding: 2rem 4rem 50vh;
 }
 
+.pn-contents-rail {
+  /* 목차 항목은 글자 크기를 물려받지만 줄 높이는 16px로 고정되어 있어, 기본 크기(16px)로는 글자가 잘린다. */
+  font-size: 12px;
+}
+
 .mdlens-ended {
   position: fixed;
   bottom: 1rem;
