@@ -5,7 +5,7 @@ import { isThemeMode } from "@plannotator/ui/components/themeModes";
 import { Viewer } from "@plannotator/ui/components/Viewer";
 import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport";
 import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { fontStack } from "./fontStack.ts";
 import { findPageWidth, type PageWidth } from "./pageWidth.ts";
 import { useFollowCursor } from "./useFollowCursor.ts";
@@ -13,6 +13,10 @@ import { usePreview } from "./usePreview.ts";
 import { WidthControl } from "./WidthControl.tsx";
 
 const noop = () => {};
+const noAnnotations: never[] = [];
+
+/** 커서만 움직였을 때 문서 전체를 다시 그리지 않게 한다. */
+const DocumentViewer = memo(Viewer);
 
 /** 서버는 로컬 문서를 보여 주지 않으므로, 링크를 따라가면 미리보기가 404 화면으로 바뀐다. */
 const resolveLocalLink = () => ({ kind: "unavailable", title: "Local links do not open in the preview" }) as const;
@@ -63,11 +67,11 @@ function Preview() {
       <div ref={reader} className="mdlens-reader">
         <OverlayScrollArea element="main" className="mdlens-viewport" onViewportReady={setViewport}>
           <div className="mdlens-page">
-            <Viewer
+            <DocumentViewer
               blocks={blocks}
               markdown={text}
               frontmatter={frontmatter}
-              annotations={[]}
+              annotations={noAnnotations}
               onAddAnnotation={noop}
               onSelectAnnotation={noop}
               selectedAnnotationId={null}
@@ -75,6 +79,7 @@ function Preview() {
               taterMode={false}
               imageBaseDir={dir}
               resolveLocalLink={resolveLocalLink}
+              disableCodePathValidation
               maxWidth={width.maxWidth}
               stickyActions={false}
               copyLabel="Copy markdown"
