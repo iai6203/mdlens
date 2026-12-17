@@ -82,6 +82,7 @@ function M.start(filetypes, send)
       send({
         type = "content",
         text = table.concat(vim.api.nvim_buf_get_lines(buffer, 0, -1, false), "\n"),
+        name = name ~= "" and vim.fs.basename(name) or nil,
         dir = name ~= "" and vim.fs.dirname(name) or vim.fn.getcwd(),
       })
     end

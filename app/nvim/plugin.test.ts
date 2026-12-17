@@ -46,12 +46,12 @@ async function openPreview(): Promise<Browser> {
 }
 
 describe("미리보기 열기(:MdlensOpen)", () => {
-  it("브라우저를 열고 현재 버퍼의 내용, 문서 폴더, 커서 줄을 보낸다", async () => {
+  it("브라우저를 열고 현재 버퍼의 내용, 파일 이름(name), 문서 폴더, 커서 줄을 보낸다", async () => {
     nvim = await Nvim.start(dir, ["+3", "a.md"]);
 
     const browser = await openPreview();
 
-    expect(await browser.inbox.next()).toEqual({ type: "content", text: "# A\n\n첫 문단\n\n둘째 문단", dir });
+    expect(await browser.inbox.next()).toEqual({ type: "content", text: "# A\n\n첫 문단\n\n둘째 문단", name: "a.md", dir });
     expect(await browser.inbox.next()).toEqual({ type: "cursor", line: 3 });
   });
 
@@ -279,6 +279,15 @@ describe("편집 따라가기 — 파일이 아닌 창과 이름 변경", () => 
     await nvim.type("i# 메시지<Esc>");
 
     await receive(browser, { type: "content", text: "# 메시지" });
+  });
+
+  it("같은 폴더에서 이름을 바꾸면(:file) 새 파일 이름(name)을 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+
+    await nvim.type(":file c.md<CR>");
+
+    await receive(browser, { type: "content", name: "c.md", dir });
   });
 
   it("다른 폴더의 이름으로 바꾸면(:file) 새 문서 폴더(dir)를 보낸다", async () => {

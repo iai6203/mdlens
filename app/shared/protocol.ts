@@ -1,7 +1,7 @@
 /** Neovim → 서버 → 브라우저 */
 export type PreviewMessage =
-  /** dir은 상대 경로 이미지의 기준이 되는 문서 폴더다. */
-  | { type: "content"; text: string; dir?: string }
+  /** name은 파일 이름이며 이름 없는 버퍼에는 없다. dir은 상대 경로 이미지의 기준이 되는 문서 폴더다. */
+  | { type: "content"; text: string; name?: string; dir?: string }
   /** line은 1부터 시작하는 원본 줄 번호다. */
   | { type: "cursor"; line: number };
 
@@ -18,12 +18,12 @@ export function parsePreviewMessage(line: string): PreviewMessage {
   const value: unknown = JSON.parse(line);
   if (typeof value !== "object" || value === null) throw new Error("message is not an object");
 
-  const { type, text, dir, line: cursorLine } = value as Record<string, unknown>;
+  const { type, text, name, dir, line: cursorLine } = value as Record<string, unknown>;
   if (type === "content") {
     if (typeof text !== "string") throw new Error("content.text is not a string");
-    if (dir === undefined) return { type, text };
-    if (typeof dir !== "string") throw new Error("content.dir is not a string");
-    return { type, text, dir };
+    if (name !== undefined && typeof name !== "string") throw new Error("content.name is not a string");
+    if (dir !== undefined && typeof dir !== "string") throw new Error("content.dir is not a string");
+    return { type, text, name, dir };
   }
   if (type === "cursor") {
     if (!Number.isInteger(cursorLine) || (cursorLine as number) < 1) {

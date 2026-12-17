@@ -130,6 +130,15 @@ describe("메시지 중계 — 브라우저가 연결된 상태", () => {
     expect(await browser.inbox.next()).toEqual({ type: "content", text: "본문", dir: "/docs" });
   });
 
+  it("내용 메시지(content)에 파일 이름(name)이 있으면 함께 전달한다", async () => {
+    const { input, url } = await start();
+    const browser = await openBrowser(url);
+
+    sendLine(input, { type: "content", text: "본문", name: "a.md" });
+
+    expect(await browser.inbox.next()).toEqual({ type: "content", text: "본문", name: "a.md" });
+  });
+
   it("커서 메시지(cursor)를 브라우저에 전달한다", async () => {
     const { input, url } = await start();
     const browser = await openBrowser(url);
@@ -260,6 +269,7 @@ describe("잘못된 입력", () => {
     ["알 수 없는 종류(type)", '{"type":"unknown"}'],
     ["본문(text)이 없는 내용 메시지", '{"type":"content"}'],
     ["문서 폴더(dir)가 문자열이 아닌 내용 메시지", '{"type":"content","text":"","dir":1}'],
+    ["파일 이름(name)이 문자열이 아닌 내용 메시지", '{"type":"content","text":"","name":1}'],
     ["줄 번호(line)가 문자열인 커서 메시지", '{"type":"cursor","line":"12"}'],
     ["줄 번호(line)가 0인 커서 메시지", '{"type":"cursor","line":0}'],
     ["줄 번호(line)가 소수인 커서 메시지", '{"type":"cursor","line":1.5}'],

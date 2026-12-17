@@ -5,8 +5,9 @@ import { isThemeMode } from "@plannotator/ui/components/themeModes";
 import { Viewer } from "@plannotator/ui/components/Viewer";
 import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport";
 import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { fontStack } from "./fontStack.ts";
+import { pageTitle } from "./pageTitle.ts";
 import { findPageWidth, type PageWidth } from "./pageWidth.ts";
 import { useFollowCursor } from "./useFollowCursor.ts";
 import { usePreview } from "./usePreview.ts";
@@ -49,13 +50,17 @@ export function App() {
 }
 
 function Preview() {
-  const { text, dir, line, ended } = usePreview();
+  const { text, name, dir, line, ended } = usePreview();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState(() => findPageWidth(query.get("width")));
   const blocks = useMemo(() => parseMarkdownToBlocks(text), [text]);
   const frontmatter = useMemo(() => extractFrontmatter(text).frontmatter, [text]);
   const reader = useRef<HTMLDivElement>(null);
   useFollowCursor(viewport, reader, blocks, line);
+
+  useEffect(() => {
+    document.title = pageTitle(name);
+  }, [name]);
 
   const changeWidth = (next: PageWidth) => {
     setWidth(next);
