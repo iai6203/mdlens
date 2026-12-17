@@ -34,7 +34,10 @@ local function open_browser(url)
   end
 end
 
-M.setup = config.setup
+---@param options mdlens.Config?
+function M.setup(options)
+  vim.iter(config.setup(options)):each(notify)
+end
 
 function M.open()
   local sync = require("mdlens.sync")

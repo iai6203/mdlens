@@ -152,6 +152,61 @@ describe("미리보기 열기(:MdlensOpen)", () => {
   });
 });
 
+describe("잘못된 설정(setup)", () => {
+  const DEFAULTS = { theme: "system", color_theme: "plannotator", width: "compact" };
+
+  it.each([
+    { options: `{ width = "wyde" }`, notice: 'mdlens: width must be "compact", "medium" or "wide"' },
+    { options: `{ theme = "drak" }`, notice: 'mdlens: theme must be "system", "light" or "dark"' },
+    { options: `{ widht = "wide" }`, notice: 'mdlens: unknown option "widht"' },
+    { options: `{ filetypes = "markdown" }`, notice: "mdlens: filetypes must be a list of strings" },
+    { options: `{ browser = "open" }`, notice: "mdlens: browser must be a list of strings" },
+    { options: `{ port = 99999 }`, notice: "mdlens: port must be an integer from 0 to 65535" },
+    { options: `{ color_theme = true }`, notice: "mdlens: color_theme must be a string" },
+    { options: `{ font = 12 }`, notice: "mdlens: font must be a string" },
+    { options: `{ node = 22 }`, notice: "mdlens: node must be a string" },
+  ])("잘못된 설정(options) $options 은 이유(notice)를 알리고 기본값(DEFAULTS)으로 연다", async ({ options, notice }) => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`require("mdlens").setup(${options})`);
+    await nvim.type(":MdlensOpen<CR>");
+
+    const { searchParams } = new URL(await nvim.openedUrl());
+    expect(Object.fromEntries(searchParams)).toEqual(DEFAULTS);
+    expect(await nvim.lua("return _G.open_options[1].cmd == nil")).toBe(true); // 시스템 기본 브라우저로 연다.
+    expect(await nvim.lua("return _G.notices")).toEqual([notice]);
+  });
+
+  it("한 항목(width)이 잘못되어도 올바른 항목(theme)은 그대로 쓴다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`require("mdlens").setup({ width = "wyde", theme = "dark" })`);
+    await nvim.type(":MdlensOpen<CR>");
+
+    const { searchParams } = new URL(await nvim.openedUrl());
+    expect(Object.fromEntries(searchParams)).toEqual({ ...DEFAULTS, theme: "dark" });
+    expect(await nvim.lua("return _G.notices")).toEqual([expect.stringContaining("width")]);
+  });
+
+  // 색 테마(color_theme)의 목록은 Plannotator가 정하므로 이름이 맞는지는 확인하지 않는다.
+  it("모든 항목이 올바르면 아무것도 알리지 않는다(notices)", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`require("mdlens").setup({
+      port = 8123,
+      theme = "light",
+      color_theme = "no-such-theme",
+      font = "Menlo",
+      width = "medium",
+      browser = { "open", "-a", "Firefox" },
+      node = "node",
+      filetypes = { "markdown", "mdx" },
+    })`);
+
+    expect(await nvim.lua("return #_G.notices")).toBe(0);
+  });
+});
+
 describe("편집 따라가기", () => {
   it("저장하지 않은 입력도 입력 중에 바로 보낸다", async () => {
     nvim = await Nvim.start(dir, ["b.md"]);

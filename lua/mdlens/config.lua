@@ -23,9 +23,69 @@ local defaults = {
 ---@type mdlens.Config
 M.options = vim.deepcopy(defaults)
 
+---@class mdlens.Rule
+---@field accepts fun(value: any): boolean
+---@field expected string
+
+local function is_string(value)
+  return type(value) == "string"
+end
+
+---@type mdlens.Rule
+local STRING = { accepts = is_string, expected = "a string" }
+
+---@type mdlens.Rule
+local STRING_LIST = {
+  accepts = function(value)
+    return vim.islist(value) and vim.iter(value):all(is_string)
+  end,
+  expected = "a list of strings",
+}
+
+---@return mdlens.Rule
+local function one_of(first, second, last)
+  return {
+    accepts = function(value)
+      return vim.list_contains({ first, second, last }, value)
+    end,
+    expected = ('"%s", "%s" or "%s"'):format(first, second, last),
+  }
+end
+
+---@type table<string, mdlens.Rule>
+local RULES = {
+  port = {
+    accepts = function(value)
+      return type(value) == "number" and value % 1 == 0 and value >= 0 and value <= 65535
+    end,
+    expected = "an integer from 0 to 65535",
+  },
+  theme = one_of("system", "light", "dark"),
+  color_theme = STRING,
+  font = STRING,
+  width = one_of("compact", "medium", "wide"),
+  browser = STRING_LIST,
+  node = STRING,
+  filetypes = STRING_LIST,
+}
+
 ---@param options mdlens.Config?
+---@return string[] problems 잘못되어 기본값으로 대신한 항목의 설명
 function M.setup(options)
-  M.options = vim.tbl_extend("force", vim.deepcopy(defaults), options or {})
+  local accepted, problems = {}, {}
+  for name, value in pairs(options or {}) do
+    local rule = RULES[name]
+    if not rule then
+      table.insert(problems, ('unknown option "%s"'):format(name))
+    elseif not rule.accepts(value) then
+      table.insert(problems, ("%s must be %s"):format(name, rule.expected))
+    else
+      accepted[name] = value
+    end
+  end
+  table.sort(problems)
+  M.options = vim.tbl_extend("force", vim.deepcopy(defaults), accepted)
+  return problems
 end
 
 return M
