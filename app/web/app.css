@@ -1,3 +1,7 @@
+.mdlens-reader {
+  display: contents;
+}
+
 .mdlens-viewport {
   height: 100vh;
   background: var(--card);

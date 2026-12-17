@@ -5,7 +5,7 @@ import { isThemeMode } from "@plannotator/ui/components/themeModes";
 import { Viewer } from "@plannotator/ui/components/Viewer";
 import { ScrollViewportProvider } from "@plannotator/ui/hooks/useScrollViewport";
 import { extractFrontmatter, parseMarkdownToBlocks } from "@plannotator/ui/utils/parser";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { fontStack } from "./fontStack.ts";
 import { findPageWidth, type PageWidth } from "./pageWidth.ts";
 import { useFollowCursor } from "./useFollowCursor.ts";
@@ -50,7 +50,8 @@ function Preview() {
   const [width, setWidth] = useState(() => findPageWidth(query.get("width")));
   const blocks = useMemo(() => parseMarkdownToBlocks(text), [text]);
   const frontmatter = useMemo(() => extractFrontmatter(text).frontmatter, [text]);
-  useFollowCursor(viewport, blocks, line);
+  const reader = useRef<HTMLDivElement>(null);
+  useFollowCursor(viewport, reader, blocks, line);
 
   const changeWidth = (next: PageWidth) => {
     setWidth(next);
@@ -59,28 +60,30 @@ function Preview() {
 
   return (
     <ScrollViewportProvider viewport={viewport}>
-      <OverlayScrollArea element="main" className="mdlens-viewport" onViewportReady={setViewport}>
-        <div className="mdlens-page">
-          <Viewer
-            blocks={blocks}
-            markdown={text}
-            frontmatter={frontmatter}
-            annotations={[]}
-            onAddAnnotation={noop}
-            onSelectAnnotation={noop}
-            selectedAnnotationId={null}
-            mode="selection"
-            taterMode={false}
-            imageBaseDir={dir}
-            resolveLocalLink={resolveLocalLink}
-            maxWidth={width.maxWidth}
-            stickyActions={false}
-            copyLabel="Copy markdown"
-            readOnly
-          />
-        </div>
-      </OverlayScrollArea>
-      <MarkdownContentsRail blocks={blocks} scrollViewport={viewport} contentSelector="[data-doc-text-root]" minHeadings={2} />
+      <div ref={reader} className="mdlens-reader">
+        <OverlayScrollArea element="main" className="mdlens-viewport" onViewportReady={setViewport}>
+          <div className="mdlens-page">
+            <Viewer
+              blocks={blocks}
+              markdown={text}
+              frontmatter={frontmatter}
+              annotations={[]}
+              onAddAnnotation={noop}
+              onSelectAnnotation={noop}
+              selectedAnnotationId={null}
+              mode="selection"
+              taterMode={false}
+              imageBaseDir={dir}
+              resolveLocalLink={resolveLocalLink}
+              maxWidth={width.maxWidth}
+              stickyActions={false}
+              copyLabel="Copy markdown"
+              readOnly
+            />
+          </div>
+        </OverlayScrollArea>
+        <MarkdownContentsRail blocks={blocks} scrollViewport={viewport} contentSelector="[data-doc-text-root]" minHeadings={2} />
+      </div>
       <WidthControl value={width} onChange={changeWidth} />
       {ended && <div className="mdlens-ended">Preview ended</div>}
     </ScrollViewportProvider>
