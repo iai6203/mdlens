@@ -14,6 +14,9 @@ import { WidthControl } from "./WidthControl.tsx";
 
 const noop = () => {};
 
+/** 서버는 로컬 문서를 보여 주지 않으므로, 링크를 따라가면 미리보기가 404 화면으로 바뀐다. */
+const resolveLocalLink = () => ({ kind: "unavailable", title: "Local links do not open in the preview" }) as const;
+
 const query = new URLSearchParams(location.search);
 const requestedMode = query.get("theme");
 const mode = isThemeMode(requestedMode) ? requestedMode : "system";
@@ -69,6 +72,7 @@ function Preview() {
             mode="selection"
             taterMode={false}
             imageBaseDir={dir}
+            resolveLocalLink={resolveLocalLink}
             maxWidth={width.maxWidth}
             stickyActions={false}
             copyLabel="Copy markdown"
