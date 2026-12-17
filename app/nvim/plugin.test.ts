@@ -237,6 +237,63 @@ describe("편집 따라가기 — 파일이 아닌 창과 이름 변경", () => 
   });
 });
 
+describe("편집 따라가기 — 다른 창에 있는 동안", () => {
+  // 터미널 창에서 실행한 도구가 문서를 고치고, Neovim이 바뀐 파일을 다시 읽은(autoread) 상황이다.
+  it("외부에서 바뀐 파일을 다시 읽으면(:checktime) 바뀐 내용(content)과 문서 폴더(dir)를 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await receive(browser, { type: "cursor", line: 1 });
+    await nvim.type(":set autoread | new<CR>");
+
+    await writeFile(join(dir, "a.md"), "# 외부에서 바뀐 문서\n");
+    await nvim.type(":checktime<CR>");
+
+    await receive(browser, { type: "content", text: "# 외부에서 바뀐 문서", dir });
+  });
+
+  it("다시 읽은(:checktime) 뒤에 이어진 변경의 내용(content)도 보낸다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await nvim.type(":set autoread | new<CR>");
+    await writeFile(join(dir, "a.md"), "# 첫 번째 변경\n");
+    await nvim.type(":checktime<CR>");
+    await receive(browser, { type: "content", text: "# 첫 번째 변경" });
+
+    await nvim.lua(`vim.api.nvim_buf_set_lines(vim.fn.bufnr("a.md"), 0, -1, false, { "# 두 번째 변경" })`);
+
+    await receive(browser, { type: "content", text: "# 두 번째 변경" });
+  });
+
+  it("보던 문서(b.md)가 아닌 마크다운 버퍼(a.md)가 바뀌면 그 내용(content)을 보내지 않는다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await nvim.type(":edit b.md<CR>");
+    await receive(browser, { type: "content", text: "# B" });
+    await receive(browser, { type: "cursor", line: 1 });
+    await nvim.type(":new<CR>");
+
+    // 앞서 본 a.md를 먼저 바꾼다. 그 내용이 새어 나갔다면 b.md의 변경보다 먼저 도착한다.
+    await nvim.lua(`vim.api.nvim_buf_set_lines(vim.fn.bufnr("a.md"), 0, -1, false, { "# A 변경" })`);
+    await new Promise((resolve) => setTimeout(resolve, 200)); // 묶어 보내는 간격보다 길게 머문다.
+    await nvim.lua(`vim.api.nvim_buf_set_lines(vim.fn.bufnr("b.md"), 0, -1, false, { "# B 변경" })`);
+
+    expect(await browser.inbox.next()).toMatchObject({ type: "content", text: "# B 변경" });
+  });
+
+  it("보던 문서의 버퍼를 지워도(:bwipeout) 오류 없이 다음 마크다운 버퍼를 따라간다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+    const browser = await openPreview();
+    await nvim.type(":new<CR>");
+
+    await nvim.type(":bwipeout a.md<CR>");
+    await new Promise((resolve) => setTimeout(resolve, 200)); // 묶어 보내는 간격보다 길게 머문다.
+    await nvim.type(":edit b.md<CR>");
+
+    await receive(browser, { type: "content", text: "# B" });
+    expect(await nvim.lua("return vim.v.errmsg")).toBe("");
+  });
+});
+
 describe("서버가 시작하거나 끝나는 도중의 조작", () => {
   it("시작하는 중에 닫으면 브라우저를 열지 않고 서버도 남기지 않는다", async () => {
     nvim = await Nvim.start(dir, ["a.md"]);
