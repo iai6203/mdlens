@@ -461,4 +461,34 @@ describe("상태 점검(:checkhealth mdlens)", () => {
 
     expect(await checkHealth(nvim)).toMatch(/ERROR.*no-such-node/);
   });
+
+  /** 버전(version)만 출력하는 가짜 Node를 만들어 그 경로를 돌려준다. */
+  async function createNode(version: string): Promise<string> {
+    const node = join(dir, "node");
+    await writeFile(node, `#!/bin/sh\necho ${version}\n`, { mode: 0o755 });
+    return node;
+  }
+
+  it.each(["v20.19.0", "v22.11.0"])("Node 버전(version)이 22.12보다 낮은 %s 이면 오류로 보여 준다", async (version) => {
+    const node = await createNode(version);
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ node = "${node}" })`);
+
+    const report = await checkHealth(nvim);
+
+    expect(report).toContain(`ERROR Node.js 22.12 or later is required (found ${version})`);
+    expect(report).not.toContain(`OK Node.js`);
+  });
+
+  it("Node 버전(version)이 최소 버전인 v22.12.0이면 문제없음으로 보여 준다", async () => {
+    const version = "v22.12.0";
+    const node = await createNode(version);
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ node = "${node}" })`);
+
+    const report = await checkHealth(nvim);
+
+    expect(report).toContain(`OK Node.js ${version}`);
+    expect(report).not.toContain("ERROR");
+  });
 });

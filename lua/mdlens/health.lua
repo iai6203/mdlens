@@ -1,5 +1,7 @@
 local M = {}
 
+local MINIMUM_NODE = "22.12"
+
 function M.check()
   local health = vim.health
   local server = require("mdlens.server")
@@ -14,7 +16,13 @@ function M.check()
   end
 
   if vim.fn.executable(node) == 1 then
-    health.ok("Node.js " .. vim.trim(vim.fn.system({ node, "--version" })))
+    local found = vim.trim(vim.fn.system({ node, "--version" }))
+    local version = vim.version.parse(found)
+    if version and vim.version.ge(version, MINIMUM_NODE) then
+      health.ok("Node.js " .. found)
+    else
+      health.error(("Node.js %s or later is required (found %s)"):format(MINIMUM_NODE, found))
+    end
   else
     health.error(server.node_missing(node))
   end
