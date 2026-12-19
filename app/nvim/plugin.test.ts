@@ -128,6 +128,18 @@ describe("미리보기 열기(:MdlensOpen)", () => {
     expect(await browser.inbox.next()).toMatchObject({ type: "content" });
   });
 
+  it("서버가 이유를 알리지 못하고 끝나면 표준 오류(stderr)의 내용을 알린다", async () => {
+    // Given: 너무 오래된 Node처럼 서버 코드를 읽지 못하고 표준 오류에만 이유를 남긴 채 끝나는 Node다.
+    const node = join(dir, "node");
+    await writeFile(node, `#!/bin/sh\necho "SyntaxError: Unexpected token" >&2\nexit 1\n`, { mode: 0o755 });
+    nvim = await Nvim.start(dir, ["a.md"]);
+    await nvim.lua(`require("mdlens").setup({ node = "${node}" })`);
+
+    await nvim.type(":MdlensOpen<CR>");
+
+    expect(await nvim.notices()).toEqual([expect.stringContaining("SyntaxError: Unexpected token")]);
+  });
+
   it("설치할 때 빌드를 빠뜨렸으면 해야 할 명령을 알린다", async () => {
     // Given: 빌드 결과(app/dist) 없이 플러그인 소스만 받은 상태다.
     const unbuilt = join(dir, "unbuilt");
@@ -367,6 +379,16 @@ describe("서버가 시작하거나 끝나는 도중의 조작", () => {
 
     await vi.waitFor(async () => expect(await nvim.serverPids()).toEqual([]), 3000);
     expect(await nvim.lua("return #_G.opened")).toBe(0);
+  });
+
+  it("시작하는 중에 다시 열면 서버가 준비되었을 때 브라우저를 한 번만 연다", async () => {
+    nvim = await Nvim.start(dir, ["a.md"]);
+
+    await nvim.lua(`local mdlens = require("mdlens"); mdlens.open(); mdlens.open()`);
+
+    const browser = await openBrowser(await nvim.openedUrl());
+    expect(await browser.inbox.next()).toMatchObject({ type: "content" });
+    expect(await nvim.lua("return #_G.opened")).toBe(1);
   });
 
   it("포트(port)를 고정하고 시작하는 중에 닫았다 바로 다시 열어도 열린다", async () => {

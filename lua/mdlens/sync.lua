@@ -1,7 +1,6 @@
--- 보고 있는 문서에서 마지막으로 보낸 뒤 달라진 것만 보낸다.
 local M = {}
 
-local INTERVAL_MS = 50
+local BATCH_INTERVAL_MS = 50
 local EVENTS = {
   "BufEnter",
   "BufFilePost",
@@ -14,7 +13,6 @@ local EVENTS = {
   "CursorMovedI",
 }
 
--- LSP 설명 창도 filetype이 markdown인 nofile 버퍼라서, 사용자가 편집하는 문서와는 buflisted로만 구분된다.
 local function is_document(buffer)
   local options = vim.bo[buffer]
   return options.buftype == "" or (options.buftype == "nofile" and options.buflisted)
@@ -36,7 +34,6 @@ function M.start(filetypes, send)
   local stopped, scheduled = false, false
   local schedule
 
-  -- 자동 명령은 현재 버퍼의 변경만 알려 주므로, 다른 창에 있는 동안의 변경은 버퍼에 직접 붙어서 듣는다.
   local function watch(buffer)
     if attached[buffer] then
       return
@@ -92,11 +89,10 @@ function M.start(filetypes, send)
     sent = { buffer = buffer, tick = tick, name = name, line = line }
   end
 
-  -- 빠르게 입력하거나 커서를 움직일 때는 일정 간격으로 묶어 보낸다.
   function schedule()
     if not scheduled then
       scheduled = true
-      vim.defer_fn(sync, INTERVAL_MS)
+      vim.defer_fn(sync, BATCH_INTERVAL_MS)
     end
   end
 

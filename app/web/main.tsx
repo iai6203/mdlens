@@ -9,7 +9,7 @@ import { configurePlannotatorUI } from "@plannotator/ui/configure";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 
-// 설정은 Neovim이 정한다. 기본 저장소(쿠키)는 같은 호스트의 Plannotator와 섞일 수 있어 메모리로 바꾼다.
+// 설정은 Neovim이 결정. 기본 저장소(쿠키)는 같은 호스트의 Plannotator와 섞일 수 있어 메모리로 대체
 const settings = new Map<string, string>();
 configurePlannotatorUI({
   storageBackend: {

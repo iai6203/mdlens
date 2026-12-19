@@ -554,6 +554,16 @@ describe("문서의 로컬 이미지(/api/image)", () => {
     expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
   });
 
+  // SVG에는 스크립트가 들어갈 수 있어, 이미지 주소를 탭에서 직접 열면 이 서버의 출처로 실행될 수 있다.
+  it("이미지를 탭에서 직접 열어도 스크립트가 실행되지 않도록 샌드박스로 응답한다(Content-Security-Policy)", async () => {
+    await writeFile(join(root, "a.svg"), "<svg/>");
+    const { url } = await start();
+
+    const response = await fetch(imageUrl(url, "a.svg", root));
+
+    expect(response.headers.get("content-security-policy")).toBe("sandbox");
+  });
+
   // 공격자가 자기 도메인을 127.0.0.1로 돌려놓아도(DNS rebinding) 로컬 파일을 읽지 못하게 한다.
   it("요청한 호스트(Host)가 이 서버의 주소가 아니면 403을 응답한다", async () => {
     await writeFile(join(root, "a.png"), "png-bytes");
