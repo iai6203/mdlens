@@ -6,11 +6,11 @@
   height: 100vh;
   background: var(--card);
   color: var(--foreground);
-  /* Viewer의 z-index(50)가 목차 패널(20)보다 높아 본문 안에 가둔다. */
+  /* Viewer의 z-index(50)가 목차 패널(20)보다 높아 본문 안에 가둠 */
   isolation: isolate;
 }
 
-/* 표 다이얼로그는 본문 안에 그려지므로, 열려 있는 동안에는 목차 패널을 덮을 수 있게 풀어 준다. */
+/* 표 다이얼로그는 본문 안에 그려지므로, 열려 있는 동안 목차 패널을 덮을 수 있게 해제 */
 .mdlens-viewport:has([data-popout]) {
   isolation: auto;
 }
@@ -19,12 +19,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* 문서의 첫 줄과 마지막 줄도 화면 가운데에 올 수 있게 아래를 비워 둔다. */
-  /* 목차는 본문 오른쪽 여백이 68px 이상일 때만 나타난다. */
+  /* 문서의 첫 줄과 마지막 줄도 화면 가운데에 올 수 있도록 아래쪽 여백 확보 */
+  /* 목차는 본문 오른쪽 여백이 68px 이상일 때만 표시됨 */
   padding: 2rem 4.5rem 50vh;
 }
 
-/* HTML로 쓴 링크도 마크다운 링크처럼 열리지 않는다는 것을 모양으로 알린다. */
+/* HTML로 쓴 링크도 마크다운 링크처럼 열리지 않음을 모양으로 표시 */
 .html-block a[data-local-link="unavailable"] {
   color: var(--muted-foreground);
   text-decoration: underline dotted;
@@ -32,7 +32,7 @@
 }
 
 .pn-contents-rail {
-  /* 목차 항목은 글자 크기를 물려받지만 줄 높이는 16px로 고정되어 있어, 기본 크기(16px)로는 글자가 잘린다. */
+  /* 목차 항목은 글자 크기를 물려받지만 줄 높이가 16px로 고정되어 있어, 기본 크기(16px)로는 글자가 잘림 */
   font-size: 12px;
 }
 
@@ -74,7 +74,7 @@
     animation-range: calc(100% - var(--mdlens-fade-height)) 100%;
   }
 
-  /* 본문을 따라 스크롤되면 현재 항목이 목록 끝에 걸리므로, 흐림 효과보다 위에 둔다. */
+  /* 본문을 따라 스크롤되면 현재 항목이 목록 끝에 걸리므로 흐림 효과보다 위에 배치 */
   .pn-contents-rail[data-revealed] .pn-contents-rail-marker:is([data-current], [data-highlighted], :focus-visible) {
     z-index: 2;
   }
@@ -153,7 +153,7 @@
   accent-color: var(--primary);
 }
 
-/* 가장 좁은 본문(832px)과 양쪽 여백(72px씩)보다 창이 좁으면 어떤 폭을 골라도 같다. */
+/* 가장 좁은 본문(832px)과 양쪽 여백(72px씩)보다 창이 좁으면 어떤 폭을 골라도 동일 */
 @media (max-width: 976px) {
   .mdlens-width {
     display: none;
@@ -167,7 +167,7 @@
 }
 
 @media print {
-  /* Plannotator의 인쇄 스타일이 코드 글꼴을 Courier New로 고정하므로, 화면과 같은 글꼴로 되돌린다. */
+  /* Plannotator의 인쇄 스타일이 코드 글꼴을 Courier New로 고정하므로 화면과 같은 글꼴로 복원 */
   code,
   code[class] {
     font-family: var(--font-mono) !important;

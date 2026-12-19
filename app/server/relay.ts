@@ -15,17 +15,12 @@ import {
 import { serveLocalImage, serveStatic } from "./files.ts";
 
 const HOST = "127.0.0.1";
-/** 종료 인사에 답하지 않는 브라우저를 기다려 주는 시간. */
-const CLOSE_GRACE_MS = 1000;
+const CLOSE_HANDSHAKE_TIMEOUT_MS = 1000;
 
 export interface RelayOptions {
-  /** Neovim이 보내는 줄 단위 JSON */
   input: Readable;
-  /** Neovim에 알리는 줄 단위 JSON */
   output: Writable;
-  /** 빌드된 웹 앱 폴더 */
   staticDir: string;
-  /** 지정하지 않으면 빈 포트를 고른다. */
   port?: number;
 }
 
@@ -33,12 +28,10 @@ export interface Relay {
   url: string;
   address: string;
   close(): Promise<void>;
-  /** 서버가 완전히 닫히면 끝난다. */
   closed: Promise<void>;
 }
 
 export async function startRelay({ input, output, staticDir, port = 0 }: RelayOptions): Promise<Relay> {
-  // Neovim이 먼저 사라지면 쓰기가 EPIPE로 실패한다. 정리는 input이 닫힐 때 한다.
   output.on("error", () => {});
   const notify = (message: ServerMessage) => output.write(`${JSON.stringify(message)}\n`);
 
@@ -67,7 +60,6 @@ export async function startRelay({ input, output, staticDir, port = 0 }: RelayOp
   server.on("upgrade", (req, socket, head) => {
     socket.on("error", () => {});
     if (req.headers.origin !== origin) {
-      // 업그레이드 소켓은 closeAllConnections가 닫아 주지 않으므로, 상대가 닫지 않아도 여기서 끝낸다.
       socket.once("finish", () => socket.destroy());
       socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       return;
@@ -92,7 +84,6 @@ export async function startRelay({ input, output, staticDir, port = 0 }: RelayOp
     for (const browser of sockets.clients) send(browser, message);
   };
 
-  // readline은 본문에 그대로 들어올 수 있는 U+2028도 줄바꿈으로 보므로 직접 "\n"으로만 나눈다.
   const decoder = new StringDecoder("utf8");
   let pending = "";
   const onData = (chunk: Buffer) => {
@@ -113,7 +104,7 @@ export async function startRelay({ input, output, staticDir, port = 0 }: RelayOp
       for (const browser of sockets.clients) browser.close(PREVIEW_ENDED);
       const timer = setTimeout(() => {
         for (const browser of sockets.clients) browser.terminate();
-      }, CLOSE_GRACE_MS);
+      }, CLOSE_HANDSHAKE_TIMEOUT_MS);
       void closed.then(() => clearTimeout(timer));
     }
     return closed;

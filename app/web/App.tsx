@@ -16,10 +16,10 @@ import { WidthControl } from "./WidthControl.tsx";
 const noop = () => {};
 const noAnnotations: never[] = [];
 
-/** 커서만 움직였을 때 문서 전체를 다시 그리지 않게 한다. */
+/** 커서만 움직였을 때 문서 전체를 다시 그리지 않기 위한 memo */
 const DocumentViewer = memo(Viewer);
 
-/** 서버는 로컬 문서를 보여 주지 않으므로, 링크를 따라가면 미리보기가 404 화면으로 바뀐다. */
+/** 서버가 로컬 문서를 보여 주지 않아, 링크를 따라가면 미리보기가 404 화면으로 바뀜 */
 const resolveLocalLink = () => ({ kind: "unavailable", title: "Local links do not open in the preview" }) as const;
 
 const query = new URLSearchParams(location.search);
@@ -34,8 +34,7 @@ if (font) {
   style.setProperty("--font-mono", fontStack(font, "monospace"));
 }
 
-/** 새로고침해도 고른 폭이 유지되도록 주소에 남긴다. */
-function rememberWidth(width: PageWidth) {
+function saveWidthToUrl(width: PageWidth) {
   const url = new URL(location.href);
   url.searchParams.set("width", width.id);
   history.replaceState(null, "", url);
@@ -50,13 +49,13 @@ export function App() {
 }
 
 function Preview() {
-  const { text, name, dir, line, ended } = usePreview();
+  const { text, name, dir, cursorLine, ended } = usePreview();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState(() => findPageWidth(query.get("width")));
   const blocks = useMemo(() => parseMarkdownToBlocks(text), [text]);
   const frontmatter = useMemo(() => extractFrontmatter(text).frontmatter, [text]);
   const reader = useRef<HTMLDivElement>(null);
-  useFollowCursor(viewport, reader, blocks, line);
+  useFollowCursor(viewport, reader, blocks, cursorLine);
 
   useEffect(() => {
     document.title = pageTitle(name);
@@ -64,7 +63,7 @@ function Preview() {
 
   const changeWidth = (next: PageWidth) => {
     setWidth(next);
-    rememberWidth(next);
+    saveWidthToUrl(next);
   };
 
   return (

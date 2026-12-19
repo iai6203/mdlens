@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-// 목차는 행 높이를 상수로 두고 마우스를 올린 항목의 스크롤 위치를 계산한다. app.css의 행 높이와 같아야 한다.
+// 목차는 행 높이 상수로 마우스를 올린 항목의 스크롤 위치를 계산. app.css의 행 높이와 같아야 함
 const CONTENTS_ROW_HEIGHT = 22;
 
 function contentsRowHeight(): Plugin {

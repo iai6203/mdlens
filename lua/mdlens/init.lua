@@ -3,12 +3,11 @@ local config = require("mdlens.config")
 local M = {}
 
 ---@class mdlens.Session
----@field url string? 서버가 준비되면 채워진다.
+---@field url string? 서버가 준비되면 채워짐
 ---@field close fun()
 
 ---@type mdlens.Session?
 local session
--- 닫은 서버가 완전히 끝나기 전에는 새로 시작하지 않는다. 고정 포트에서 두 서버가 겹치기 때문이다.
 local stopping = false
 local reopen = false
 
@@ -25,7 +24,6 @@ local function open_browser(url)
     vim.uri_encode(options.width)
   )
   if options.font then
-    -- 기본 규칙(rfc3986)은 +와 &를 그대로 두어 브라우저가 글꼴 이름을 잘못 읽는다.
     page = page .. "&font=" .. vim.uri_encode(options.font, "rfc2396")
   end
   local _, err = vim.ui.open(page, options.browser and { cmd = options.browser } or nil)
@@ -46,7 +44,6 @@ function M.open()
     return notify("current buffer is not " .. table.concat(options.filetypes, ", "))
   end
   if session then
-    -- 아직 시작하는 중이면 준비되었을 때 열린다.
     if session.url then
       open_browser(session.url)
     end

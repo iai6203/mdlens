@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
-// 서버를 의존성까지 묶은 파일 하나(dist/server.js)로 만든다. 설치한 뒤에는 node_modules가 필요 없다.
+// 서버를 의존성까지 묶은 파일 하나(dist/server.js)로 빌드. 설치 후 node_modules 불필요
 export default defineConfig({
   build: {
     ssr: "server/main.ts",

@@ -1,4 +1,4 @@
--- 서버 프로세스와 줄 단위 JSON으로 대화한다. 메시지 형식은 app/shared/protocol.ts에 있다.
+-- 서버 프로세스와 줄 단위 JSON으로 통신. 메시지 형식은 app/shared/protocol.ts 참고
 local M = {}
 
 local plugin_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
@@ -65,7 +65,6 @@ function M.start(options, on)
       stderr = stderr .. (data or "")
     end,
   }, vim.schedule_wrap(function(result)
-    -- 서버가 스스로 설명하지 못하고 끝난 경우(예: 너무 오래된 Node)에는 표준 오류를 보여 준다.
     if (result.code ~= 0 or result.signal ~= 0) and not reported then
       local reason = ("server exited with code %d, signal %d"):format(result.code, result.signal)
       on.error(vim.trim(stderr) ~= "" and vim.trim(stderr) or reason)
@@ -82,7 +81,6 @@ function M.start(options, on)
         process:write(vim.json.encode(message) .. "\n")
       end
     end,
-    -- 입력을 닫으면 서버가 브라우저에 종료를 알리고 스스로 끝난다.
     stop = function()
       if not process:is_closing() then
         process:write(nil)

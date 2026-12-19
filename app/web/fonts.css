@@ -78,7 +78,7 @@
   src: url("jetbrains-mono/fonts/webfonts/JetBrainsMono-ExtraBoldItalic.woff2") format("woff2");
 }
 
-/* 이모지(⚡, ♥)와 괘선은 다른 글꼴이 그리도록 아이콘 영역만 맡긴다. */
+/* 이모지(⚡, ♥)와 괘선은 다른 글꼴이 그리도록 아이콘 영역만 담당 */
 @font-face {
   font-family: "mdlens Icons";
   font-display: swap;
