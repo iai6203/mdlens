@@ -62,7 +62,9 @@ Calling `setup()` is optional. If something does not work, run `:checkhealth mdl
 | --- | --- |
 | `:MdlensToggle` | Open the preview, or close it if it is open |
 | `:MdlensOpen` | Open the preview. If it is already running, open the browser page again |
-| `:MdlensClose` | Close the preview |
+| `:MdlensClose` | Close the preview and its browser tab |
+
+The browser tab also closes when Neovim exits. If the browser does not let the page close itself, the tab stays open and shows "Preview ended".
 
 ## Configuration
 

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openBrowser, type Browser } from "../server/testHelpers.ts";
+import { PREVIEW_ENDED } from "../shared/protocol.ts";
 import { Nvim, repoRoot } from "./nvim.ts";
 
 let dir: string;
@@ -414,7 +415,7 @@ describe("미리보기 닫기", () => {
 
     await nvim.type(":MdlensClose<CR>");
 
-    expect(await browser.closeCode).toBe(1001);
+    expect(await browser.closeCode).toBe(PREVIEW_ENDED);
   });
 
   it(":MdlensToggle은 닫혀 있으면 열고, 열려 있으면 닫고, 다시 열 수 있다", async () => {
@@ -423,7 +424,7 @@ describe("미리보기 닫기", () => {
     await nvim.type(":MdlensToggle<CR>");
     const first = await openBrowser(await nvim.openedUrl(1));
     await nvim.type(":MdlensToggle<CR>");
-    expect(await first.closeCode).toBe(1001);
+    expect(await first.closeCode).toBe(PREVIEW_ENDED);
 
     await nvim.type(":MdlensToggle<CR>");
     const second = await openBrowser(await nvim.openedUrl(2));
@@ -438,7 +439,7 @@ describe("미리보기 닫기", () => {
 
     await nvim.kill();
 
-    expect(await browser.closeCode).toBe(1001);
+    expect(await browser.closeCode).toBe(PREVIEW_ENDED);
     await vi.waitFor(() => expect(fetch(url)).rejects.toThrow());
   });
 });

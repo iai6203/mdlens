@@ -1,4 +1,4 @@
-import type { PreviewMessage } from "../shared/protocol.ts";
+import { PREVIEW_ENDED, type PreviewMessage } from "../shared/protocol.ts";
 
 export interface PreviewState {
   text: string;
@@ -23,4 +23,8 @@ export function reducePreview(state: PreviewState, event: PreviewMessage | { typ
     case "closed":
       return { ...state, ended: true };
   }
+}
+
+export function shouldCloseTab(code: number): boolean {
+  return code === PREVIEW_ENDED;
 }

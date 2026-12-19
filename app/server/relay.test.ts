@@ -338,14 +338,14 @@ describe("잘못된 입력", () => {
 });
 
 describe("종료", () => {
-  // 1001은 "서버가 떠남"을 뜻해, 웹 앱이 미리보기 종료와 일시적인 끊김을 구분할 수 있다.
-  it("입력(input)이 닫히면 브라우저 연결을 1001로 끊는다", async () => {
+  // 웹 앱은 이 코드를 받으면 탭을 닫는다. 1001은 브라우저가 페이지를 떠날 때도 쓰므로 앱 전용 범위(4000~4999)의 코드를 쓴다.
+  it("입력(input)이 닫히면 브라우저 연결을 미리보기 종료 코드(PREVIEW_ENDED) 4000으로 끊는다", async () => {
     const { input, url } = await start();
     const browser = await openBrowser(url);
 
     input.end();
 
-    expect(await browser.closeCode).toBe(1001);
+    expect(await browser.closeCode).toBe(4000);
   });
 
   it("입력(input)이 닫히면 서버를 닫아(closed) 더 이상 접속을 받지 않는다", async () => {
